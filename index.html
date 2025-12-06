@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Arcade Car Racer</title>
+    <style>
+        :root {
+            --bg: #0b1220;
+            --accent: #ff3b3b;
+            --panel: #0f1724
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            font-family: Inter, Segoe UI, Arial;
+            background: linear-gradient(180deg, #071022, #071624);
+            color: #e6eef8
+        }
+
+        .app {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 28px
+        }
+
+        .game-area {
+            width: 820px;
+            background: linear-gradient(180deg, #061423, #083046);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 12px 40px rgba(2, 6, 23, 0.6)
+        }
+
+        canvas {
+            display: block;
+            background: #0a1623;
+            border-radius: 8px
+        }
+
+        .sidebar {
+            width: 300px;
+            padding: 16px;
+            background: linear-gradient(180deg, #071426, #0e2230);
+            border-radius: 12px;
+            box-shadow: 0 12px 40px rgba(2, 6, 23, 0.6)
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 18px
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px
+        }
+
+        button {
+            background: var(--accent);
+            border: none;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer
+        }
+
+        .small {
+            font-size: 13px;
+            color: #9fb0c7
+        }
+
+        .hud {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+
+        .hud .tile {
+            flex: 1;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+            text-align: center
+        }
+
+        .hint {
+            font-size: 13px;
+            color: #9fb0c7;
+            margin-top: 8px
+        }
+
+        .footer {
+            font-size: 12px;
+            color: #7f96a8;
+            margin-top: 12px
+        }
+
+        /* Watermark bubble */
+        .watermark {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #00e5ff;
+            padding: 12px 18px;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
+            backdrop-filter: blur(6px);
+            text-align: center;
+            z-index: 2000;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-6px);
+            }
+        }
+
+        /* simple responsive */
+        @media (max-width:1100px) {
+            .app {
+                flex-direction: column;
+                align-items: center
+            }
+
+            .sidebar {
+                width: 90vw
+            }
+
+            .game-area {
+                width: 90vw
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <div class="game-area">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <h1>Arcade Car Racer Game By Ayush kumar</h1>
+                <div class="small">Use ← → keys to steer • ↑ accelerate • P to pause</div>
+            </div>
+            <canvas id="gameCanvas" width="788" height="520"></canvas>
+        </div>
+
+        <div class="sidebar">
+            <div class="panel">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                    <div>
+                        <div class="small">SCORE</div>
+                        <div id="score" style="font-size:20px;font-weight:700">0</div>
+                    </div>
+                    <div>
+                        <div class="small">HIGH</div>
+                        <div id="high" style="font-size:20px;color:#ffd54a;font-weight:700">0</div>
+                    </div>
+                </div>
+                <div class="hud" style="margin-top:12px">
+                    <div class="tile">
+                        <div class="small">SPEED</div>
+                        <div id="speed" style="font-weight:700">0</div>
+                    </div>
+                    <div class="tile">
+                        <div class="small">LEVEL</div>
+                        <div id="level" style="font-weight:700">1</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3 style="margin:0 0 6px 0">Controls</h3>
+                <div class="small">← / → : Steer</div>
+                <div class="small">↑ : Accelerate</div>
+                <div class="small">Space : Nitro (short boost)</div>
+                <div class="small">P : Pause</div>
+
+                <div class="controls" style="margin-top:12px">
+                    <button id="startBtn">Start</button>
+                    <button id="restartBtn">Restart</button>
+                </div>
+                <div class="hint">Goal: survive as long as possible. As level increases, traffic and speed ramp up.
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3 style="margin:0 0 6px 0">Info</h3>
+                <div class="small">Avoid other cars and barriers. Hitting them slows you and decreases score multiplier.
+                    Progress distance to level up.</div>
+                <div class="footer">High scores are saved locally.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating bubble watermark -->
+    <div class="watermark">© Ayush<br>Kumar</div>
+
+    <script>
+        // Arcade Car Racer - single file
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+
+        // UI elements
+        const scoreEl = document.getElementById('score');
+        const highEl = document.getElementById('high');
+        const speedEl = document.getElementById('speed');
+        const levelEl = document.getElementById('level');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+
+        // Game state
+        let running = false, paused = false;
+        let score = 0, high = Number(localStorage.getItem('racer_high') || 0);
+        let level = 1, distance = 0;
+        let player = { x: W / 2, y: H - 120, w: 40, h: 70, vx: 0, speed: 0 };
+        let traffic = [];
+        let particles = [];
+        let lastTime = 0;
+        let spawnTimer = 0;
+
+        // tuning parameters
+        const LANE_COUNT = 3;
+        const LANE_W = W / LANE_COUNT;
+        const ROAD_PADDING = 30;
+        const MAX_SPEED = 10; // game units
+
+        highEl.textContent = high;
+
+        // input
+        const keys = {};
+        window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key === ' ') { e.preventDefault(); } });
+        window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+        startBtn.addEventListener('click', () => { if (!running) startGame(); paused = false; });
+        restartBtn.addEventListener('click', () => { resetGame(); startGame(); });
+
+        function resetGame() { running = false; score = 0; level = 1; distance = 0; player.x = W / 2; player.y = H - 120; player.vx = 0; player.speed = 0; traffic = []; particles = []; spawnTimer = 0; updateUI(); }
+
+        function startGame() { running = true; lastTime = performance.now(); requestAnimationFrame(loop); }
+
+        function updateUI() { scoreEl.textContent = Math.floor(score); highEl.textContent = high; speedEl.textContent = Math.round(player.speed * 10); levelEl.textContent = level; }
+
+        // helper: draw rounded rect
+        function drawRoundedRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill(); }
+
+        function spawnTraffic() {
+            const lane = Math.floor(Math.random() * LANE_COUNT);
+            const x = lane * LANE_W + LANE_W / 2;
+            const w = 36 + Math.random() * 28;
+            const h = 60 + Math.random() * 30;
+            const speedY = 1.5 + Math.random() * 2 + level * 0.2;
+            traffic.push({ x: x, y: -h - 20, w: w, h: h, speed: speedY, lane });
+        }
+
+        function loop(t) {
+            if (!running || paused) { lastTime = t; requestAnimationFrame(loop); return; }
+            const dt = Math.min(40, t - lastTime) / 16.66; lastTime = t;
+            if (keys['p']) { paused = !paused; keys['p'] = false; }
+            const steer = (keys['arrowleft'] || keys['a'] ? -1 : 0) + (keys['arrowright'] || keys['d'] ? 1 : 0);
+            const accel = keys['arrowup'] || keys['w'] ? 0.12 : -0.04;
+            const nitro = keys[' '];
+
+            player.speed += accel * dt;
+            player.speed = Math.max(0, Math.min(MAX_SPEED + level * 0.8, player.speed));
+            if (nitro && player.speed > 0) { player.speed += 0.9; }
+
+            player.vx = steer * 5;
+            player.x += player.vx * dt * (1 + player.speed / 6);
+            const leftBound = ROAD_PADDING; const rightBound = W - ROAD_PADDING;
+            player.x = Math.max(leftBound + player.w / 2, Math.min(rightBound - player.w / 2, player.x));
+
+            spawnTimer += dt;
+            const baseSpawn = Math.max(0.6 - level * 0.03, 0.18);
+            if (spawnTimer > baseSpawn) { spawnTimer = 0; spawnTraffic(); }
+
+            for (let i = traffic.length - 1; i >= 0; i--) { const c = traffic[i]; c.y += c.speed * (1 + player.speed / 6) * dt * 1.2; if (c.y > H + 200) traffic.splice(i, 1); }
+
+            for (const c of traffic) {
+                if (rectsOverlap(player.x - player.w / 2, player.y - player.h / 2, player.w, player.h, c.x - c.w / 2, c.y - c.h / 2, c.w, c.h)) {
+                    player.speed = Math.max(1, player.speed - 3);
+                    score = Math.max(0, score - 20);
+                    for (let p = 0; p < 8; p++) { particles.push({ x: player.x + (Math.random() - 0.5) * 40, y: player.y + (Math.random() - 0.5) * 40, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 3, life: 40 }); }
+                }
+            }
+
+            distance += player.speed * dt * 0.4;
+            score += player.speed * dt * 0.6;
+            const newLevel = Math.floor(distance / 1000) + 1;
+            if (newLevel > level) { level = newLevel; }
+
+            for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx; p.y += p.vy; p.life--; if (p.life <= 0) particles.splice(i, 1); }
+
+            if (score > high) { high = Math.floor(score); localStorage.setItem('racer_high', high); }
+
+            render();
+            updateUI();
+
+            requestAnimationFrame(loop);
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, W, H);
+
+            ctx.fillStyle = '#071826'; drawRoundedRect(0, 0, W, H, 10);
+            const roadLeft = ROAD_PADDING, roadRight = W - ROAD_PADDING;
+            const roadW = roadRight - roadLeft;
+            ctx.fillStyle = '#1b2b36'; ctx.fillRect(roadLeft, 0, roadW, H);
+            ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 2;
+            for (let i = 1; i < LANE_COUNT; i++) {
+                const x = roadLeft + (roadW / LANE_COUNT) * i;
+                ctx.setLineDash([12, 12]); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); ctx.setLineDash([]);
+            }
+            ctx.fillStyle = '#0b1620'; ctx.fillRect(0, 0, roadLeft, H); ctx.fillRect(roadRight, 0, W - roadRight, H);
+
+            for (const c of traffic) { drawCar(c.x, c.y, c.w, c.h, '#c0392b'); }
+            drawCar(player.x, player.y, player.w, player.h, '#2ecc71', true);
+
+            for (const p of particles) { ctx.fillStyle = 'rgba(255,200,50,' + (p.life / 40) + ')'; ctx.fillRect(p.x, p.y, 3, 3); }
+
+            ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(10, 10, 180, 46); ctx.fillStyle = '#fff'; ctx.font = '14px Inter,Arial'; ctx.fillText('Distance: ' + Math.floor(distance), 22, 30); ctx.fillText('Score: ' + Math.floor(score), 22, 48);
+
+            /* ---- Canvas watermark ---- */
+            ctx.save();
+            ctx.globalAlpha = 0.15;
+            ctx.fillStyle = "#00e5ff";
+            ctx.beginPath();
+            ctx.arc(W - 80, H - 80, 60, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 12px Inter, Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("© Ayush", W - 80, H - 78);
+            ctx.fillText("Kumar", W - 80, H - 62);
+            ctx.restore();
+        }
+
+        function drawCar(cx, cy, w, h, color, isPlayer = false) {
+            ctx.save(); ctx.translate(cx, cy);
+            const tilt = isPlayer ? (player.vx / 6) : 0;
+            ctx.rotate(tilt);
+            ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 8); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(-w / 4, -h / 2 + 8, w / 2, h / 3);
+            ctx.fillStyle = '#111'; ctx.fillRect(-w / 2 - 6, -h / 4, 6, 12); ctx.fillRect(w / 2, -h / 4, 6, 12); ctx.fillRect(-w / 2 - 6, h / 8, 6, 12); ctx.fillRect(w / 2, h / 8, 6, 12);
+            ctx.restore();
+        }
+
+        if (!CanvasRenderingContext2D.prototype.roundRect) { CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { if (typeof r === 'number') { r = [r, r, r, r]; } this.beginPath(); this.moveTo(x + r[0], y); this.arcTo(x + w, y, x + w, y + h, r[1]); this.arcTo(x + w, y + h, x, y + h, r[2]); this.arcTo(x, y + h, x, y, r[3]); this.arcTo(x, y, x + w, y, r[0]); this.closePath(); }; }
+
+        function rectsOverlap(x1, y1, w1, h1, x2, y2, w2, h2) { return !(x1 + w1 < x2 || x2 + w2 < x1 || y1 + h1 < y2 || y2 + h2 < y1); }
+
+        (function idleAnim() {
+            if (!running) {
+                ctx.clearRect(0, 0, W, H);
+                ctx.fillStyle = '#071826'; ctx.fillRect(0, 0, W, H);
+                ctx.fillStyle = '#0b1620'; ctx.fillRect(0, 0, ROAD_PADDING, H); ctx.fillRect(W - ROAD_PADDING, 0, ROAD_PADDING, H);
+                ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.font = '20px Inter,Arial'; ctx.fillText('Press START to play', W / 2 - 90, H / 2);
+            }
+            requestAnimationFrame(idleAnim);
+        })();
+
+        updateUI();
+        window.addEventListener('keydown', function (e) { if (e.key === ' ') player.speed = Math.min(player.speed + 2.6, MAX_SPEED + level * 1.2); });
+        window.addEventListener('keydown', function (e) { if (e.key.toLowerCase() === 'p') { paused = !paused; } });
+    </script>
+</body>
+
+</html>
